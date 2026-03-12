@@ -9,11 +9,14 @@ class Enrollment extends Model
     protected $fillable = [
         'user_id',
         'course_id',
-        'amount_paid',
-        'instructor_revenue',
-        'platform_revenue',
-        'status',
+        'enrolled_at',
         'completed_at',
+        'progress_percent',
+        'last_accessed_at',
+        'is_active',
+        'certificate_issued',
+        'is_gifted',
+        'gifted_by',
     ];
 
     public function user()

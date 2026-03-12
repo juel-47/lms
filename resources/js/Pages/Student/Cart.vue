@@ -33,7 +33,7 @@ const formatCurrency = (value) => {
                         <div class="bg-gray-800 rounded-lg shadow-xl overflow-hidden border border-gray-700">
                             <ul class="divide-y divide-gray-700">
                                 <li v-for="item in cartItems" :key="item.id" class="p-6 flex items-center">
-                                    <img :src="item.thumbnail ? '/storage/' + item.thumbnail : '/images/placeholder.jpg'" 
+                                    <img :src="item.thumbnail_url || '/images/placeholder.jpg'" 
                                          class="w-24 h-16 object-cover rounded-md mr-6">
                                     <div class="flex-1">
                                         <h3 class="text-lg font-bold text-white">{{ item.title }}</h3>

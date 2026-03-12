@@ -1,5 +1,5 @@
 <script setup>
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 
 defineProps({
@@ -8,11 +8,23 @@ defineProps({
     canRegister: Boolean,
 });
 
+const page = usePage();
+
 const formatCurrency = (value) => {
     return new Intl.NumberFormat('en-US', {
         style: 'currency',
         currency: 'USD',
     }).format(value);
+};
+
+const addToCart = (courseId) => {
+    useForm({}).post(`/cart/add/${courseId}`, {
+        preserveScroll: true,
+    });
+};
+
+const isInCart = (courseId) => {
+    return page.props.cartItems?.some(item => item.id === courseId);
 };
 </script>
 
@@ -55,58 +67,76 @@ const formatCurrency = (value) => {
             </div>
 
             <!-- Grid -->
-            <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+            <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                 <Link 
                     v-for="course in courses.data" 
                     :key="course.id" 
                     :href="route('courses.show', course.slug)"
-                    class="group bg-gray-800 rounded-xl overflow-hidden border border-gray-700 hover:border-blue-500 hover:shadow-2xl hover:shadow-blue-500/10 transition-all duration-300 transform hover:-translate-y-1 block"
+                    class="group block"
                 >
-                    <!-- Thumbnail -->
-                    <div class="relative h-48 overflow-hidden">
-                        <img 
-                            :src="course.thumbnail ? '/storage/' + course.thumbnail : 'https://via.placeholder.com/640x360.png?text=No+Image'" 
-                            :alt="course.title" 
-                            class="w-full h-full object-cover transform group-hover:scale-110 transition duration-500"
-                        >
-                        <div class="absolute top-2 right-2 bg-black/70 backdrop-blur-sm px-2 py-1 rounded text-xs font-bold text-white uppercase tracking-wider">
-                            {{ course.level }}
-                        </div>
-                    </div>
-
-                    <!-- Content -->
-                    <div class="p-6">
-                        <div class="flex items-center justify-between mb-2">
-                            <span class="text-xs font-semibold text-blue-400 uppercase tracking-wide">
-                                {{ course.category?.name || 'Uncategorized' }}
-                            </span>
-                            <div class="flex items-center text-yellow-400 text-xs font-bold">
-                                <svg class="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
-                                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                                </svg>
-                                {{ course.rating.toFixed(1) }}
-                            </div>
-                        </div>
-
-                        <h3 class="text-xl font-bold text-white mb-2 line-clamp-2 group-hover:text-blue-400 transition-colors">
-                            {{ course.title }}
-                        </h3>
-                        
-                        <p class="text-gray-400 text-sm line-clamp-2 mb-4">
-                            {{ course.subtitle || 'Start mastering this skill today.' }}
-                        </p>
-                        
-                        <div class="flex items-center justify-between mt-auto pt-4 border-t border-gray-700">
-                             <div class="flex items-center">
-                                <div class="w-8 h-8 rounded-full bg-gray-600 flex items-center justify-center text-xs font-bold text-white mr-2">
-                                    {{ course.instructor?.name?.charAt(0) || 'I' }}
-                                </div>
-                                <span class="text-sm text-gray-400 truncate max-w-[100px]">
-                                    {{ course.instructor?.name || 'Instructor' }}
+                    <!-- Card - Dark Modern -->
+                    <div class="bg-gray-800 rounded-xl overflow-hidden border border-gray-700 hover:border-blue-500 hover:shadow-lg hover:shadow-blue-500/10 transition-all duration-300">
+                        <!-- Thumbnail -->
+                        <div class="relative aspect-video overflow-hidden">
+                            <img 
+                                :src="course.thumbnail_url || 'https://via.placeholder.com/640x360.png?text=No+Image'" 
+                                :alt="course.title" 
+                                class="w-full h-full object-cover transform group-hover:scale-105 transition duration-500"
+                            >
+                            <!-- Level Badge -->
+                            <div class="absolute top-2 left-2">
+                                <span class="bg-gray-900/80 backdrop-blur-sm px-2 py-1 rounded text-[10px] font-bold text-white uppercase tracking-wider">
+                                    {{ course.level }}
                                 </span>
                             </div>
-                            <div class="text-lg font-bold text-white">
-                                {{ course.price > 0 ? formatCurrency(course.price) : 'Free' }}
+                            <!-- Cart Button -->
+                            <button 
+                                @click.prevent="addToCart(course.id)"
+                                :disabled="isInCart(course.id)"
+                                class="absolute bottom-2 right-2 p-2 rounded-lg transition-all hover:scale-105"
+                                :class="isInCart(course.id) ? 'bg-green-500 text-white' : 'bg-white text-gray-900 hover:bg-gray-100'"
+                                :title="isInCart(course.id) ? 'In Cart' : 'Add to Cart'"
+                            >
+                                <svg v-if="isInCart(course.id)" class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                                </svg>
+                                <svg v-else class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+                                </svg>
+                            </button>
+                        </div>
+
+                        <!-- Content -->
+                        <div class="p-4">
+                            <!-- Title -->
+                            <h3 class="text-white font-semibold text-sm leading-snug line-clamp-2 mb-2 group-hover:text-blue-400 transition-colors">
+                                {{ course.title }}
+                            </h3>
+                            
+                            <!-- Author -->
+                            <p class="text-gray-400 text-xs mb-2">
+                                {{ course.instructor?.name || 'Instructor' }}
+                            </p>
+                            
+                            <!-- Rating -->
+                            <div class="flex items-center gap-2 mb-3">
+                                <div class="flex items-center">
+                                    <svg class="w-3.5 h-3.5 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
+                                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                                    </svg>
+                                    <span class="text-white text-xs font-bold ml-1">{{ course.rating.toFixed(1) }}</span>
+                                </div>
+                                <span class="text-gray-500 text-xs">({{ course.reviews_count || 0 }})</span>
+                            </div>
+                            
+                            <!-- Price -->
+                            <div class="flex items-center gap-2">
+                                <span class="text-white font-bold text-lg">
+                                    {{ course.price > 0 ? formatCurrency(course.price) : 'Free' }}
+                                </span>
+                                <!-- <span v-if="course.price > 0" class="text-gray-500 text-xs line-through">
+                                    {{ formatCurrency(course.price * 1.5) }}
+                                </span> -->
                             </div>
                         </div>
                     </div>

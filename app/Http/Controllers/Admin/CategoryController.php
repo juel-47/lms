@@ -107,4 +107,24 @@ class CategoryController extends Controller
         return redirect()->route('admin.categories.index')
             ->with('success', 'Category deleted successfully.');
     }
+
+    /**
+     * Reorder the specified resources in storage.
+     */
+    public function reorder(Request $request)
+    {
+        $validated = $request->validate([
+            'categories' => 'required|array',
+            'categories.*.id' => 'required|exists:categories,id',
+            'categories.*.sort_order' => 'required|integer'
+        ]);
+
+        foreach ($validated['categories'] as $categoryData) {
+            \App\Models\Category::where('id', $categoryData['id'])
+                ->update(['sort_order' => $categoryData['sort_order']]);
+        }
+
+        return redirect()->back()
+            ->with('success', 'Categories reordered successfully.');
+    }
 }

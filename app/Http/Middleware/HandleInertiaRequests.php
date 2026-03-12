@@ -29,12 +29,20 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $cart = $request->session()->get('cart', []);
+        $cartItems = [];
+        
+        if (!empty($cart)) {
+            $cartItems = \App\Models\Course::whereIn('id', array_keys($cart))->get(['id', 'title', 'price', 'thumbnail']);
+        }
+
         return [
             ...parent::share($request),
             'auth' => [
                 'user' => $request->user(),
             ],
-            'cartCount' => count($request->session()->get('cart', [])),
+            'cartCount' => count($cart),
+            'cartItems' => $cartItems,
             'flash' => [
                 'success' => $request->session()->get('success'),
                 'error' => $request->session()->get('error'),

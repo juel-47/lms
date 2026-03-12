@@ -6,6 +6,10 @@ use Illuminate\Database\Eloquent\Model;
 
 class Course extends Model
 {
+    protected $appends = [
+        'thumbnail_url',
+    ];
+
     protected $fillable = [
         'title',
         'slug',
@@ -41,5 +45,44 @@ class Course extends Model
     public function enrollments()
     {
         return $this->hasMany(Enrollment::class);
+    }
+
+    public function scopePublished($query)
+    {
+        return $query->where('status', 'published');
+    }
+
+    public function reviews()
+    {
+        return $this->hasMany(Review::class);
+    }
+
+    public function wishlists()
+    {
+        return $this->hasMany(Wishlist::class);
+    }
+
+    public function getApprovedReviewsAttribute()
+    {
+        return $this->reviews()->approved()->with('user')->get();
+    }
+
+    public function getAverageRatingAttribute()
+    {
+        return $this->reviews()->approved()->avg('rating') ?? 0;
+    }
+
+    public function getReviewCountAttribute()
+    {
+        return $this->reviews()->approved()->count();
+    }
+
+    public function getThumbnailUrlAttribute()
+    {
+        if (!$this->thumbnail) {
+            return null;
+        }
+
+        return asset('storage/' . ltrim($this->thumbnail, '/'));
     }
 }

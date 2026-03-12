@@ -8,6 +8,7 @@ use App\Models\Lesson;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Gate;
 
 class LessonController extends Controller
 {
@@ -18,6 +19,7 @@ class LessonController extends Controller
     {
         // Resolve section model
         $section = Section::findOrFail($section);
+        Gate::authorize('update', $section->course);
         
         $validated = $request->validate([
             'title' => 'required|string|max:255',
@@ -68,6 +70,7 @@ class LessonController extends Controller
         // Resolve models
         $section = Section::findOrFail($section);
         $lesson = Lesson::findOrFail($lesson);
+        Gate::authorize('update', $section->course);
         
         $validated = $request->validate([
             'title' => 'required|string|max:255',
@@ -119,6 +122,7 @@ class LessonController extends Controller
     {
         // Resolve lesson model
         $lesson = Lesson::findOrFail($lesson);
+        Gate::authorize('delete', $lesson->section->course);
         
         // Delete video file if exists
         if ($lesson->video_path) {
@@ -137,6 +141,7 @@ class LessonController extends Controller
     {
         // Resolve section model
         $section = Section::findOrFail($section);
+        Gate::authorize('update', $section->course);
         
         $validated = $request->validate([
             'lessons' => 'required|array',

@@ -1,24 +1,47 @@
 <script setup>
 import { Link, usePage } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
 import ExploreMenu from '@/Components/ExploreMenu.vue';
+import { router } from '@inertiajs/vue3';
 
 const page = usePage();
 const user = page.props.auth.user;
 const showingNavigationDropdown = ref(false);
+const searchQuery = ref('');
+const showFlash = ref(false);
+
+// Watch for flash messages and show them
+watch(() => page.props.flash, (newFlash) => {
+    if (newFlash.success || newFlash.error) {
+        showFlash.value = true;
+        // Auto dismiss after 3 seconds
+        setTimeout(() => {
+            showFlash.value = false;
+            page.props.flash.success = null;
+            page.props.flash.error = null;
+        }, 3000);
+    }
+}, { deep: true });
 
 const closeFlash = () => {
+    showFlash.value = false;
     page.props.flash.success = null;
     page.props.flash.error = null;
+};
+
+const handleSearch = () => {
+    if (searchQuery.value.trim()) {
+        router.get(route('courses.search'), { q: searchQuery.value });
+    }
 };
 </script>
 
 <template>
     <div class="min-h-screen bg-gray-900 text-gray-100 font-sans antialiased">
         <!-- Flash Messages -->
-        <div v-if="page.props.flash.success || page.props.flash.error" class="fixed top-20 right-4 z-[100] max-w-sm w-full">
+        <div v-if="showFlash && (page.props.flash.success || page.props.flash.error)" class="fixed top-20 right-4 z-[100] max-w-sm w-full">
             <div v-if="page.props.flash.success" class="bg-green-600 text-white px-6 py-4 rounded-lg shadow-2xl flex items-center justify-between transition-all transform animate-fade-in-down">
                 <div class="flex items-center">
                     <svg class="h-5 w-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -73,6 +96,8 @@ const closeFlash = () => {
                                 </span>
                                 <input 
                                     type="text" 
+                                    v-model="searchQuery"
+                                    @keyup.enter="handleSearch"
                                     placeholder="Search for anything..." 
                                     class="block w-full pl-10 pr-3 py-2 border border-gray-700 rounded-full leading-5 bg-gray-900/50 text-gray-200 placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 sm:text-sm transition duration-150 ease-in-out"
                                 />
@@ -80,11 +105,11 @@ const closeFlash = () => {
                         </div>
 
                         <!-- Navigation Links -->
-                        <div class="hidden space-x-6 lg:ml-8 sm:flex">
+                        <!-- <div class="hidden space-x-6 lg:ml-8 sm:flex">
                             <Link :href="route('courses.index')" :active="route().current('courses.index')" class="text-sm font-semibold text-gray-300 hover:text-white transition">
                                 Browse
                             </Link>
-                        </div>
+                        </div> -->
                     </div>
 
                     <div class="hidden sm:flex sm:items-center sm:ml-6 space-x-6">

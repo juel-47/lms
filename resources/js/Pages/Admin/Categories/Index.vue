@@ -8,7 +8,7 @@ defineProps({
 
 const deleteCategory = (id) => {
     if (confirm('Are you sure you want to delete this category?')) {
-        router.delete(route('admin.categories.destroy', id));
+        router.delete(route('admin.categories.destroy', id), { preserveScroll: true });
     }
 };
 </script>
@@ -18,78 +18,90 @@ const deleteCategory = (id) => {
         <Head title="Manage Categories" />
 
         <template #header>
-            <h2 class="text-xl font-semibold text-white">Manage Categories</h2>
+            <h2 class="text-[18px] font-bold text-slate-100">Manage Categories</h2>
+        </template>
+        <template #sub-header>
+            <div class="text-[12px] text-slate-500 mt-px">Organize your course platform</div>
         </template>
 
         <template #actions>
             <Link 
                 :href="route('admin.categories.create')" 
-                class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition flex items-center"
+                class="flex items-center gap-2 bg-purple-600 hover:bg-purple-500 text-white px-4 py-2 rounded-lg text-[13px] font-semibold transition-colors shadow-lg shadow-purple-500/20"
             >
-                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-                </svg>
-                Create Category
+                <span class="text-lg">➕</span> Create Category
             </Link>
         </template>
 
-        <div class="bg-gray-800 rounded-lg border border-gray-700 overflow-hidden">
+        <div class="bg-[#161d2e] border border-white/5 rounded-2xl overflow-hidden shadow-sm mt-6">
             <div class="overflow-x-auto">
-                <table class="w-full whitespace-nowrap md:whitespace-normal">
-                    <thead class="bg-gray-700">
-                        <tr>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Category</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Parent</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Slug</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Courses</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Actions</th>
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-[#0a0e1a]/50 border-b border-white/5 text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
+                            <th class="px-5 py-4">Category</th>
+                            <th class="px-5 py-4">Parent</th>
+                            <th class="px-5 py-4">Slug</th>
+                            <th class="px-5 py-4 text-center">Courses</th>
+                            <th class="px-5 py-4 text-center">Actions</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-700">
-                        <tr v-for="category in categories.data" :key="category.id" class="hover:bg-gray-700/50">
-                            <td class="px-6 py-4">
-                                <div class="flex items-center">
+                    <tbody>
+                        <tr v-for="category in categories?.data || categories" :key="category.id" class="border-b border-white/5 hover:bg-[#1c2540] transition-colors last:border-0 group">
+                            <td class="px-5 py-4">
+                                <div class="flex items-center gap-3">
                                     <img 
                                         v-if="category.icon" 
                                         :src="`/storage/${category.icon}`" 
                                         :alt="category.name"
-                                        class="w-10 h-10 rounded object-cover mr-3"
+                                        class="w-10 h-10 rounded-lg object-cover shadow-inner shrink-0"
                                     >
-                                    <div class="w-10 h-10 bg-gray-600 rounded mr-3 flex items-center justify-center" v-else>
-                                        <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
-                                        </svg>
+                                    <div v-else class="w-10 h-10 bg-slate-800 border border-white/5 rounded-lg flex items-center justify-center shrink-0">
+                                        <span class="text-lg text-slate-400">🏷️</span>
                                     </div>
-                                    <p class="text-white font-medium">{{ category.name }}</p>
+                                    <p class="text-[14px] text-slate-200 font-semibold group-hover:text-purple-400 transition-colors">{{ category.name }}</p>
                                 </div>
                             </td>
-                            <td class="px-6 py-4 text-gray-300">{{ category.parent?.name || '-' }}</td>
-                            <td class="px-6 py-4 text-gray-400 text-sm">{{ category.slug }}</td>
-                            <td class="px-6 py-4 text-gray-300">{{ category.courses_count }}</td>
-                            <td class="px-6 py-4">
-                                <div class="flex items-center space-x-2">
+                            <td class="px-5 py-4 text-[13px] text-slate-400 font-medium">
+                                <span v-if="category.parent?.name" class="px-2 py-1 bg-white/5 border border-white/5 rounded-md text-[11px] text-slate-300">
+                                    {{ category.parent.name }}
+                                </span>
+                                <span v-else class="text-slate-500">—</span>
+                            </td>
+                            <td class="px-5 py-4 text-[13px] text-slate-400 font-mono">{{ category.slug }}</td>
+                            <td class="px-5 py-4 text-center">
+                                <span class="bg-blue-500/10 text-blue-400 border border-blue-500/20 px-2.5 py-1 rounded-full text-[11px] font-bold">
+                                    {{ category.courses_count || 0 }}
+                                </span>
+                            </td>
+                            <td class="px-5 py-4">
+                                <div class="flex items-center justify-center gap-2">
                                     <Link 
                                         :href="route('admin.categories.edit', category.id)" 
-                                        class="text-blue-400 hover:text-blue-300"
+                                        class="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-400 hover:bg-blue-500 hover:text-white flex items-center justify-center transition-colors border border-blue-500/20"
+                                        title="Edit"
                                     >
-                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                                        </svg>
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
                                     </Link>
                                     <button 
                                         @click="deleteCategory(category.id)" 
-                                        class="text-red-400 hover:text-red-300"
+                                        class="w-8 h-8 rounded-lg bg-rose-500/10 text-rose-500 hover:bg-rose-500 hover:text-white flex items-center justify-center transition-colors border border-rose-500/20"
+                                        title="Delete"
                                     >
-                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                        </svg>
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                                     </button>
                                 </div>
+                            </td>
+                        </tr>
+                        <tr v-if="!categories?.data || categories.data.length === 0">
+                            <td colspan="5" class="px-5 py-8 text-center text-slate-500 text-[13px]">
+                                No categories. Click "Create Category" to get started.
                             </td>
                         </tr>
                     </tbody>
                 </table>
             </div>
+            
+            <div v-if="categories?.links?.length > 3" class="px-5 py-4 border-t border-white/5 bg-[#0a0e1a]/30"></div>
         </div>
     </AdminLayout>
 </template>

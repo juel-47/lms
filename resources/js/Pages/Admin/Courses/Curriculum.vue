@@ -10,6 +10,9 @@ const props = defineProps({
     course: Object,
 });
 
+const user = usePage().props.auth.user;
+const rolePrefix = computed(() => user.role === 'admin' ? 'admin' : 'instructor');
+
 const sections = ref(props.course.sections || []);
 
 // Sync sections ref with props when they change
@@ -56,7 +59,7 @@ const convertDurationToSeconds = (timeString) => {
 const addSection = () => {
     if (!newSectionTitle.value.trim()) return;
 
-    router.post(route('admin.courses.sections.store', props.course.id), {
+    router.post(route(`${rolePrefix.value}.courses.sections.store`, props.course.id), {
         title: newSectionTitle.value,
     }, {
         preserveScroll: true,
@@ -69,7 +72,7 @@ const addSection = () => {
 
 // Update section title
 const updateSection = (section) => {
-    router.put(route('admin.courses.sections.update', [props.course.id, section.id]), {
+    router.put(route(`${rolePrefix.value}.courses.sections.update`, [props.course.id, section.id]), {
         title: section.title,
     }, {
         preserveScroll: true,
@@ -83,7 +86,7 @@ const updateSection = (section) => {
 const deleteSection = (sectionId) => {
     if (!confirm('Are you sure? This will delete all lessons in this section.')) return;
 
-    router.delete(route('admin.courses.sections.destroy', [props.course.id, sectionId]), {
+    router.delete(route(`${rolePrefix.value}.courses.sections.destroy`, [props.course.id, sectionId]), {
         preserveScroll: true,
     });
 };
@@ -95,7 +98,7 @@ const onSectionReorder = () => {
         sort_order: index + 1,
     }));
 
-    router.post(route('admin.courses.sections.reorder', props.course.id), {
+    router.post(route(`${rolePrefix.value}.courses.sections.reorder`, props.course.id), {
         sections: updates,
     }, {
         preserveScroll: true,
@@ -123,7 +126,7 @@ const addLesson = (sectionId) => {
         formData.append('video', newLesson.value.video);
     }
 
-    router.post(route('admin.courses.sections.lessons.store', [props.course.id, sectionId]), formData, {
+    router.post(route(`${rolePrefix.value}.courses.sections.lessons.store`, [props.course.id, sectionId]), formData, {
         preserveScroll: true,
         onSuccess: () => {
             showAddLesson.value = null;
@@ -148,7 +151,7 @@ const addLesson = (sectionId) => {
 const deleteLesson = (sectionId, lessonId) => {
     if (!confirm('Are you sure you want to delete this lesson?')) return;
 
-    router.delete(route('admin.courses.sections.lessons.destroy', [props.course.id, sectionId, lessonId]), {
+    router.delete(route(`${rolePrefix.value}.courses.sections.lessons.destroy`, [props.course.id, sectionId, lessonId]), {
         preserveScroll: true,
     });
 };
@@ -182,7 +185,7 @@ const updateLesson = (sectionId, lessonId) => {
         formData.append('video', editLesson.value.video);
     }
 
-    router.post(route('admin.courses.sections.lessons.update', [props.course.id, sectionId, lessonId]), {
+    router.post(route(`${rolePrefix.value}.courses.sections.lessons.update`, [props.course.id, sectionId, lessonId]), {
         ...Object.fromEntries(formData),
         _method: 'PUT',
     }, {
@@ -218,7 +221,7 @@ const onLessonReorder = (sectionId, lessons) => {
         sort_order: index + 1,
     }));
 
-    router.post(route('admin.courses.sections.lessons.reorder', [props.course.id, sectionId]), {
+    router.post(route(`${rolePrefix.value}.courses.sections.lessons.reorder`, [props.course.id, sectionId]), {
         lessons: updates,
     }, {
         preserveScroll: true,
@@ -261,7 +264,7 @@ const formatDuration = (seconds) => {
         </template>
 
         <template #actions>
-            <Link :href="route('admin.courses.index')" class="text-gray-300 hover:text-white">
+            <Link :href="route(`${rolePrefix.value}.courses.index`)" class="text-gray-300 hover:text-white">
                 ← Back to Courses
             </Link>
         </template>

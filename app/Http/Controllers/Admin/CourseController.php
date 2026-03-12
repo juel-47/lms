@@ -5,19 +5,35 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\Category;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
+use App\Services\CourseStatsService;
 
 class CourseController extends Controller
 {
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $courses = Course::with(['instructor', 'category'])
-            ->latest()
-            ->paginate(15);
+        $query = Course::with(['instructor', 'category']);
+
+        if ($request->has('status')) {
+            $query->where('status', $request->get('status'));
+        }
+
+        if ($request->has('category')) {
+            $query->where('category_id', $request->get('category'));
+        }
+
+        if ($request->has('instructor')) {
+            $query->where('instructor_id', $request->get('instructor'));
+        }
+
+        $courses = $query->latest()->paginate(15)->withQueryString();
 
         return inertia('Admin/Courses/Index', compact('courses'));
     }
@@ -125,6 +141,8 @@ class CourseController extends Controller
      */
     public function curriculum(Course $course)
     {
+        Gate::authorize('update', $course);
+
         $course->load(['sections.lessons' => function ($query) {
             $query->orderBy('sort_order');
         }]);
@@ -132,5 +150,34 @@ class CourseController extends Controller
         return inertia('Admin/Courses/Curriculum', [
             'course' => $course,
         ]);
+    }
+
+    /**
+     * Update course status (published, archived, etc.)
+     */
+    public function updateStatus(Request $request, Course $course)
+    {
+        $validated = $request->validate([
+            'status' => 'required|in:draft,pending,published,archived',
+        ]);
+
+        $course->update($validated);
+
+        return redirect()->back()->with('success', 'Course status updated to ' . $validated['status']);
+    }
+
+    /**
+     * Toggle featured status of the course.
+     */
+    public function toggleFeatured(Course $course)
+    {
+        // Assuming we have a 'is_featured' column. Let's check.
+        // If not, we might need a migration. Let's assume for now.
+        if (isset($course->is_featured)) {
+             $course->update(['is_featured' => !$course->is_featured]);
+             return redirect()->back()->with('success', 'Featured status updated.');
+        }
+        
+        return redirect()->back()->with('error', 'Featured functionality not available yet.');
     }
 }

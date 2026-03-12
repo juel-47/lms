@@ -12,15 +12,67 @@ class CourseController extends Controller
     /**
      * Display the home page with a list of courses.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $courses = Course::with(['instructor', 'category'])
-            ->where('status', 'published')
-            ->latest()
-            ->paginate(12);
+        $query = Course::with(['instructor', 'category'])
+            ->where('status', 'published');
+
+        // Search filter
+        if ($request->has('search')) {
+            $search = $request->get('search');
+            $query->where(function($q) use ($search) {
+                $q->where('title', 'like', "%{$search}%")
+                  ->orWhere('subtitle', 'like', "%{$search}%")
+                  ->orWhere('description', 'like', "%{$search}%");
+            });
+        }
+
+        // Category filter
+        if ($request->has('category')) {
+            $query->whereHas('category', function($q) use ($request) {
+                $q->where('slug', $request->get('category'));
+            });
+        }
+
+        // Level filter
+        if ($request->has('level')) {
+            $query->where('level', $request->get('level'));
+        }
+
+        // Price filter
+        if ($request->has('price')) {
+            if ($request->get('price') === 'free') {
+                $query->where('price', 0);
+            } elseif ($request->get('price') === 'paid') {
+                $query->where('price', '>', 0);
+            }
+        }
+
+        // Sorting
+        $sort = $request->get('sort', 'latest');
+        switch ($sort) {
+            case 'oldest':
+                $query->oldest();
+                break;
+            case 'price_low':
+                $query->orderBy('price', 'asc');
+                break;
+            case 'price_high':
+                $query->orderBy('price', 'desc');
+                break;
+            case 'popular':
+                $query->orderBy('rating', 'desc');
+                break;
+            default:
+                $query->latest();
+                break;
+        }
+
+        $courses = $query->paginate(12)->withQueryString();
 
         return Inertia::render('Welcome', [
             'courses' => $courses,
+            'filters' => $request->only(['search', 'category', 'level', 'price', 'sort']),
             'canLogin' => \Illuminate\Support\Facades\Route::has('login'),
             'canRegister' => \Illuminate\Support\Facades\Route::has('register'),
         ]);

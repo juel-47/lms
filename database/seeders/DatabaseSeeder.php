@@ -24,12 +24,12 @@ class DatabaseSeeder extends Seeder
         ]);
 
         // Create Instructor User
-        // User::create([
-        //     'name' => 'Instructor User',
-        //     'email' => '',
-        //     'password' => bcrypt('password'),
-        //     'role' => 'instructor',
-        // ]);
+        User::create([
+            'name' => 'Instructor User',
+            'email' => 'instructor@gmail.com',
+            'password' => bcrypt('password'),
+            'role' => 'instructor',
+        ]);
 
         // Create Student User
         User::create([

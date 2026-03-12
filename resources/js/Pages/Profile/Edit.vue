@@ -1,5 +1,5 @@
 <script setup>
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import AppLayout from '@/Layouts/AppLayout.vue';
 import DeleteUserForm from './Partials/DeleteUserForm.vue';
 import UpdatePasswordForm from './Partials/UpdatePasswordForm.vue';
 import UpdateProfileInformationForm from './Partials/UpdateProfileInformationForm.vue';
@@ -16,41 +16,36 @@ defineProps({
 </script>
 
 <template>
-    <Head title="Profile" />
+    <Head title="Profile Settings" />
 
-    <AuthenticatedLayout>
-        <template #header>
-            <h2
-                class="text-xl font-semibold leading-tight text-gray-800 dark:text-gray-200"
-            >
-                Profile
-            </h2>
-        </template>
-
-        <div class="py-12">
-            <div class="mx-auto max-w-7xl space-y-6 sm:px-6 lg:px-8">
-                <div
-                    class="bg-white p-4 shadow sm:rounded-lg sm:p-8 dark:bg-gray-800"
-                >
-                    <UpdateProfileInformationForm
-                        :must-verify-email="mustVerifyEmail"
-                        :status="status"
-                        class="max-w-xl"
-                    />
+    <AppLayout>
+        <div class="min-h-screen bg-[#0a0f1d] text-slate-200 py-12 px-4 sm:px-6 lg:px-8">
+            <div class="max-w-4xl mx-auto">
+                <div class="mb-10 text-center">
+                    <h1 class="text-3xl font-extrabold text-white tracking-tight">Account Settings</h1>
+                    <p class="mt-2 text-slate-400">Manage your profile information and security.</p>
                 </div>
 
-                <div
-                    class="bg-white p-4 shadow sm:rounded-lg sm:p-8 dark:bg-gray-800"
-                >
-                    <UpdatePasswordForm class="max-w-xl" />
-                </div>
+                <div class="space-y-10">
+                    <!-- Profile Information -->
+                    <div class="bg-[#161d2e] border border-white/5 rounded-3xl p-8 shadow-2xl backdrop-blur-sm">
+                        <UpdateProfileInformationForm
+                            :must-verify-email="mustVerifyEmail"
+                            :status="status"
+                        />
+                    </div>
 
-                <div
-                    class="bg-white p-4 shadow sm:rounded-lg sm:p-8 dark:bg-gray-800"
-                >
-                    <DeleteUserForm class="max-w-xl" />
+                    <!-- Change Password -->
+                    <div class="bg-[#161d2e] border border-white/5 rounded-3xl p-8 shadow-2xl backdrop-blur-sm">
+                        <UpdatePasswordForm />
+                    </div>
+
+                    <!-- Delete Account -->
+                    <div class="bg-red-500/5 border border-red-500/10 rounded-3xl p-8 shadow-xl">
+                        <DeleteUserForm />
+                    </div>
                 </div>
             </div>
         </div>
-    </AuthenticatedLayout>
+    </AppLayout>
 </template>

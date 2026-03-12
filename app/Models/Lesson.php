@@ -26,6 +26,6 @@ class Lesson extends Model
 
     public function progress()
     {
-        return $this->hasOne(LessonProgress::class)->where('user_id', auth()->id());
+        return $this->hasOne(LessonProgress::class)->where('user_id', auth('web')->id());
     }
 }

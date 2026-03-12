@@ -11,113 +11,234 @@ const toggleSidebar = () => {
 const closeSidebar = () => {
     sidebarOpen.value = false;
 };
+
+const user = usePage().props.auth.user;
+
+// To handle CSS-like exact logic for nav-item
+const navItemClass = (routeName) => {
+    const isActive = route().current(routeName + '*');
+    // Using tailwind arbitrary values to match design perfectly
+    return [
+        'flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition-all duration-200 mb-0.5 text-[13.5px] font-medium relative',
+        isActive 
+            ? 'bg-gradient-to-br from-blue-500/15 to-purple-500/10 text-slate-100 border border-blue-400/30' 
+            : 'text-slate-400 hover:bg-[#1c2540] hover:text-slate-100 border border-transparent'
+    ];
+};
 </script>
 
 <template>
-    <div class="min-h-screen bg-gray-900">
+    <div class="admin-theme h-screen w-full flex bg-[#0a0e1a] text-slate-100 font-sans overflow-hidden">
+        
         <!-- Mobile Overlay -->
-        <div 
-            v-show="sidebarOpen" 
-            @click="closeSidebar"
-            class="fixed inset-0 z-40 bg-black/50 md:hidden"
-        ></div>
+        <div v-show="sidebarOpen" @click="closeSidebar" class="fixed inset-0 z-40 bg-black/50 md:hidden"></div>
 
         <!-- Sidebar -->
         <aside 
             :class="[
-                'fixed inset-y-0 left-0 z-50 w-64 bg-gray-800 border-r border-gray-700 transition-transform duration-300 ease-in-out',
-                sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
+                'fixed inset-y-0 left-0 z-50 w-[260px] bg-gray-900 border-r border-white/5 flex flex-col transition-transform duration-300 ease-in-out',
+                'md:relative md:translate-x-0 shrink-0',
+                sidebarOpen ? 'translate-x-0' : '-translate-x-full'
             ]"
         >
-            <div class="flex items-center justify-between h-16 px-4 border-b border-gray-700">
-                <h1 class="text-xl font-bold text-white">LMS Admin</h1>
-                <button @click="closeSidebar" class="md:hidden text-gray-400 hover:text-white">
+            <!-- Top Gradient Border Simulation -->
+            <div class="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-blue-500 to-transparent"></div>
+
+            <div class="px-5 py-6 border-b border-white/5 flex items-center gap-3">
+                <div class="w-[38px] h-[38px] bg-gradient-to-br from-blue-500 to-purple-500 rounded-lg flex items-center justify-center text-lg shadow-[0_0_20px_rgba(59,130,246,0.3)] shrink-0">
+                    🎓
+                </div>
+                <div>
+                    <div class="text-[15px] font-bold tracking-wide">EduPlatform</div>
+                    <div class="text-[10px] text-slate-500 tracking-[1px] uppercase font-medium">
+                        {{ user.role === 'admin' ? 'Admin Portal' : 'Instructor Portal' }}
+                    </div>
+                </div>
+                <!-- Close Button for Mobile -->
+                <button @click="closeSidebar" class="md:hidden ml-auto text-slate-400 hover:text-white">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                     </svg>
                 </button>
             </div>
-            
-            <nav class="mt-6 px-4 space-y-2">
-                <Link 
-                    :href="route('admin.dashboard')" 
-                    class="flex items-center px-4 py-3 text-gray-300 rounded-lg hover:bg-gray-700 hover:text-white transition"
-                    :class="{ 'bg-gray-700 text-white': route().current('admin.dashboard') }"
-                >
-                    <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-                    </svg>
-                    Dashboard
-                </Link>
 
-                <Link 
-                    :href="route('admin.courses.index')" 
-                    class="flex items-center px-4 py-3 text-gray-300 rounded-lg hover:bg-gray-700 hover:text-white transition"
-                    :class="{ 'bg-gray-700 text-white': route().current('admin.courses.*') }"
-                >
-                    <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                    </svg>
-                    Courses
-                </Link>
+            <!-- Navigation -->
+            <div class="flex-1 overflow-y-auto py-4 custom-scrollbar">
+                
+                <div class="px-3 pb-2 pt-4">
+                    <div class="text-[10px] text-slate-500 tracking-[1.5px] uppercase px-2 pb-2 font-semibold">Main</div>
+                    
+                    <Link v-if="user.role === 'admin'" :href="route('admin.dashboard')" :class="navItemClass('admin.dashboard')">
+                        <div v-if="route().current('admin.dashboard')" class="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-[60%] bg-blue-500 rounded-r-sm"></div>
+                        <span class="text-base w-5 text-center shrink-0">⊞</span>
+                        <span>Dashboard</span>
+                    </Link>
 
-                <Link 
-                    :href="route('admin.categories.index')" 
-                    class="flex items-center px-4 py-3 text-gray-300 rounded-lg hover:bg-gray-700 hover:text-white transition"
-                    :class="{ 'bg-gray-700 text-white': route().current('admin.categories.*') }"
-                >
-                    <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
-                    </svg>
-                    Categories
-                </Link>
+                    <Link v-else :href="route('instructor.dashboard')" :class="navItemClass('instructor.dashboard')">
+                        <div v-if="route().current('instructor.dashboard')" class="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-[60%] bg-blue-500 rounded-r-sm"></div>
+                        <span class="text-base w-5 text-center shrink-0">⊞</span>
+                        <span>Dashboard</span>
+                    </Link>
 
-                <Link 
-                    :href="route('admin.users.index')" 
-                    class="flex items-center px-4 py-3 text-gray-300 rounded-lg hover:bg-gray-700 hover:text-white transition"
-                    :class="{ 'bg-gray-700 text-white': route().current('admin.users.*') }"
-                >
-                    <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
-                    </svg>
-                    Users
+                    <Link v-if="user.role === 'admin'" :href="route('admin.courses.index')" :class="navItemClass('admin.courses')">
+                        <div v-if="route().current('admin.courses.*')" class="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-[60%] bg-blue-500 rounded-r-sm"></div>
+                        <span class="text-base w-5 text-center shrink-0">📚</span>
+                        <span>Courses</span>
+                    </Link>
+
+                    <Link v-else :href="route('instructor.courses.index')" :class="navItemClass('instructor.courses')">
+                        <div v-if="route().current('instructor.courses.*')" class="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-[60%] bg-blue-500 rounded-r-sm"></div>
+                        <span class="text-base w-5 text-center shrink-0">📚</span>
+                        <span>My Courses</span>
+                    </Link>
+
+                    <Link v-if="user.role === 'admin'" :href="route('admin.categories.index')" :class="navItemClass('admin.categories')">
+                        <div v-if="route().current('admin.categories.*')" class="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-[60%] bg-blue-500 rounded-r-sm"></div>
+                        <span class="text-base w-5 text-center shrink-0">🏷</span>
+                        <span>Categories</span>
+                    </Link>
+
+                    <Link v-if="user.role === 'admin'" :href="route('admin.users.index')" :class="navItemClass('admin.users')">
+                        <div v-if="route().current('admin.users.*')" class="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-[60%] bg-blue-500 rounded-r-sm"></div>
+                        <span class="text-base w-5 text-center shrink-0">👥</span>
+                        <span>Users</span>
+                    </Link>
+                </div>
+
+                <div class="px-3 pb-2 pt-4">
+                    <div class="text-[10px] text-slate-500 tracking-[1.5px] uppercase px-2 pb-2 font-semibold">Management</div>
+                    
+                    <Link :href="route('admin.enrollments.index')" :class="navItemClass('admin.enrollments')">
+                        <div v-if="route().current('admin.enrollments.*')" class="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-[60%] bg-blue-500 rounded-r-sm"></div>
+                        <span class="text-base w-5 text-center shrink-0">📋</span>
+                        <span>Enrollments</span>
+                    </Link>
+
+                    <Link :href="route('admin.reviews.index')" :class="navItemClass('admin.reviews')">
+                        <div v-if="route().current('admin.reviews.*')" class="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-[60%] bg-blue-500 rounded-r-sm"></div>
+                        <span class="text-base w-5 text-center shrink-0">⭐</span>
+                        <span>Reviews</span>
+                    </Link>
+
+                    <Link :href="route('admin.announcements.index')" :class="navItemClass('admin.announcements')">
+                        <div v-if="route().current('admin.announcements.*')" class="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-[60%] bg-blue-500 rounded-r-sm"></div>
+                        <span class="text-base w-5 text-center shrink-0">📣</span>
+                        <span>Announcements</span>
+                    </Link>
+
+                    <Link :href="route('admin.quizzes.index')" :class="navItemClass('admin.quizzes')">
+                        <div v-if="route().current('admin.quizzes.*')" class="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-[60%] bg-blue-500 rounded-r-sm"></div>
+                        <span class="text-base w-5 text-center shrink-0">🧩</span>
+                        <span>Quizzes</span>
+                    </Link>
+                </div>
+
+                <div class="px-3 pb-2 pt-4">
+                    <div class="text-[10px] text-slate-500 tracking-[1.5px] uppercase px-2 pb-2 font-semibold">Finance</div>
+                    
+                    <div class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-400 hover:bg-[#1c2540] hover:text-slate-100 transition-all duration-200 mb-0.5 text-[13.5px] font-medium cursor-pointer">
+                        <span class="text-base w-5 text-center shrink-0">💳</span>
+                        <span>Payments</span>
+                    </div>
+
+                    <div class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-400 hover:bg-[#1c2540] hover:text-slate-100 transition-all duration-200 mb-0.5 text-[13.5px] font-medium cursor-pointer">
+                        <span class="text-base w-5 text-center shrink-0">📊</span>
+                        <span>Analytics</span>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="mt-auto p-4 border-t border-white/5">
+                <Link :href="route('profile.edit')" class="flex items-center gap-2.5 p-2.5 bg-[#161d2e] rounded-xl border border-white/5 hover:border-blue-400/30 transition-colors cursor-pointer group">
+                    <div class="w-[34px] h-[34px] bg-gradient-to-br from-purple-500 to-blue-500 rounded-lg flex items-center justify-center text-sm font-bold shrink-0 shadow-inner">
+                        {{ user?.name?.charAt(0) || 'A' }}
+                    </div>
+                    <div class="overflow-hidden">
+                        <div class="text-[13px] font-semibold truncate text-white">{{ user?.name || 'Admin User' }}</div>
+                        <div class="text-[10px] text-slate-500 truncate">{{ user?.email || 'admin@example.com' }}</div>
+                    </div>
+                    <div class="ml-auto text-slate-500 text-xs group-hover:text-blue-400 transition-colors">⋯</div>
                 </Link>
-            </nav>
+            </div>
         </aside>
 
-        <!-- Main Content -->
-        <div class="md:ml-64 transition-all duration-300">
-            <!-- Top Bar -->
-            <header class="bg-gray-800 border-b border-gray-700 h-16 flex items-center justify-between px-4 sm:px-6">
-                <div class="flex items-center">
-                    <button @click="toggleSidebar" class="md:hidden mr-4 text-gray-400 hover:text-white">
+        <!-- Main Area -->
+        <main class="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+            <!-- Topbar -->
+            <header class="h-16 px-4 lg:px-7 border-b border-white/5 flex items-center justify-between bg-gray-900 shrink-0">
+                <div class="flex items-center gap-4">
+                    <button @click="toggleSidebar" class="md:hidden text-slate-400 hover:text-white shrink-0">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
                         </svg>
                     </button>
-                    <slot name="header">
-                        <h2 class="text-xl font-semibold text-white">Admin Dashboard</h2>
-                    </slot>
-                </div>
-                
-                <div class="flex items-center space-x-4">
-                    <slot name="actions" />
-                    <Link href="/" class="text-gray-300 hover:text-white hidden sm:block">
-                        View Site
-                    </Link>
-                    <div class="relative">
-                        <!-- Simple dropdown or logout link for now -->
-                        <Link :href="route('logout')" method="post" as="button" class="text-gray-300 hover:text-white">
-                            Logout
-                        </Link>
+                    <div>
+                        <slot name="header">
+                            <h2 class="text-[18px] font-bold">Dashboard</h2>
+                        </slot>
+                        <slot name="sub-header"></slot>
                     </div>
+                </div>
+
+                <div class="flex items-center gap-2 md:gap-3 ml-auto">
+                    <div class="hidden md:flex items-center gap-2 bg-[#161d2e] border border-white/5 rounded-lg px-3.5 py-2 w-[220px] hover:border-blue-400/30 transition-colors focus-within:border-blue-500">
+                        <span class="text-slate-500 text-sm">🔍</span>
+                        <input type="text" placeholder="Search anything..." class="bg-transparent border-none outline-none text-slate-100 text-[13px] w-full p-0 focus:ring-0 placeholder-slate-500">
+                    </div>
+
+                    <Link href="/" class="w-[38px] h-[38px] bg-[#161d2e] border border-white/5 rounded-lg flex items-center justify-center cursor-pointer hover:border-blue-400/30 hover:bg-[#1c2540] transition-colors relative group" title="View Site">
+                        <span class="text-base group-hover:text-blue-400 transition-colors">🌐</span>
+                    </Link>
+
+                    <div class="hidden sm:flex w-[38px] h-[38px] bg-[#161d2e] border border-white/5 rounded-lg items-center justify-center cursor-pointer hover:border-blue-400/30 hover:bg-[#1c2540] transition-colors relative group">
+                        <span class="text-base group-hover:text-amber-400 transition-colors">🔔</span>
+                        <div class="absolute top-1.5 right-1.5 w-2 h-2 bg-rose-500 rounded-full border-2 border-gray-900 shadow-[0_0_8px_rgba(244,63,94,0.5)]"></div>
+                    </div>
+
+                    <slot name="actions"></slot>
+                    
+                    <Link :href="route('logout')" method="post" as="button" class="w-[38px] h-[38px] bg-[#161d2e] border border-white/5 rounded-lg flex items-center justify-center cursor-pointer hover:border-rose-400/30 hover:bg-rose-500/10 transition-colors group sm:ml-2" title="Logout">
+                        <svg class="w-4 h-4 text-slate-400 group-hover:text-rose-400 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
+                    </Link>
                 </div>
             </header>
 
             <!-- Page Content -->
-            <main class="p-4 sm:p-6">
+            <div class="flex-1 overflow-y-auto w-full p-4 lg:p-7 relative scroll-smooth custom-scrollbar">
                 <slot />
-            </main>
-        </div>
+            </div>
+        </main>
     </div>
 </template>
+
+<style>
+/* Custom scrollbars specific to Admin Area */
+.custom-scrollbar::-webkit-scrollbar { width: 4px; height: 4px; }
+.custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+.custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
+.custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+
+/* Remove ring around focus for the search input */
+input[type="text"]:focus {
+    box-shadow: none !important;
+}
+
+/* Sparkline animation helpers */
+@keyframes sparkUp {
+    from { opacity: 0; transform: scaleY(0); transform-origin: bottom; }
+    to { opacity: 0.7; transform: scaleY(1); transform-origin: bottom; }
+}
+.spark-bar {
+    animation: sparkUp 0.8s ease-out forwards;
+}
+.chart-bar {
+    animation: sparkUp 1s ease-out forwards;
+}
+
+/* Fix native select options for dark theme */
+.admin-theme select option {
+    background-color: #161d2e;
+    color: #e2e8f0;
+}
+</style>

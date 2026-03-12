@@ -229,7 +229,7 @@ const closePreview = () => {
                             <!-- Preview Media -->
                             <div class="relative cursor-pointer group" @click="openPreview({ type: 'video', is_preview: true, title: 'Course Trailer', id: 'trailer' })">
                                 <div class="aspect-w-16 aspect-h-9 bg-black border-b border-gray-700">
-                                    <img :src="course.thumbnail ? '/storage/' + course.thumbnail : '/images/placeholder.jpg'" alt="Preview" class="w-full h-full object-cover">
+                                    <img :src="course.thumbnail_url || '/images/placeholder.jpg'" alt="Preview" class="w-full h-full object-cover">
                                     <div class="absolute inset-0 bg-black bg-opacity-40 group-hover:bg-opacity-30 transition flex items-center justify-center">
                                         <div class="bg-white/20 backdrop-blur-sm rounded-full p-4 shadow-lg ring-1 ring-white/50 group-hover:scale-110 transition-transform">
                                             <svg class="w-10 h-10 text-white ml-1" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z" /></svg>
@@ -248,9 +248,13 @@ const closePreview = () => {
                                 </div>
 
                                 <div class="space-y-3 mb-6">
-                                    <button v-if="isEnrolled" class="w-full py-3 px-4 bg-green-600 hover:bg-green-700 text-white font-bold rounded-md transition duration-200">
+                                    <Link 
+                                        v-if="isEnrolled" 
+                                        :href="route('courses.learn', course.slug)"
+                                        class="w-full py-3 px-4 bg-green-600 hover:bg-green-700 text-white font-bold rounded-md transition duration-200 block text-center"
+                                    >
                                         Continue Learning
-                                    </button>
+                                    </Link>
                                     <div v-else class="space-y-3">
                                         <Link 
                                             :href="route('cart.add', course.id)" 
@@ -334,4 +338,3 @@ const closePreview = () => {
         </div>
     </AppLayout>
 </template>
-

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\Section;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 class SectionController extends Controller
 {
@@ -14,6 +15,8 @@ class SectionController extends Controller
      */
     public function store(Request $request, Course $course)
     {
+        Gate::authorize('update', $course);
+
         $validated = $request->validate([
             'title' => 'required|string|max:255',
         ]);
@@ -31,6 +34,8 @@ class SectionController extends Controller
      */
     public function update(Request $request, Course $course, Section $section)
     {
+        Gate::authorize('update', $course);
+
         $validated = $request->validate([
             'title' => 'required|string|max:255',
         ]);
@@ -45,6 +50,8 @@ class SectionController extends Controller
      */
     public function destroy(Course $course, Section $section)
     {
+        Gate::authorize('delete', $course);
+
         $section->delete();
 
         return back()->with('success', 'Section deleted successfully.');
@@ -55,6 +62,8 @@ class SectionController extends Controller
      */
     public function reorder(Request $request, Course $course)
     {
+        Gate::authorize('update', $course);
+
         $validated = $request->validate([
             'sections' => 'required|array',
             'sections.*.id' => 'required|exists:sections,id',

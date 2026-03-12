@@ -2,138 +2,100 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-
 use App\Models\Course;
 use App\Models\Enrollment;
-use App\Models\Payment;
 use App\Services\BkashService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
-use Illuminate\Support\Str;
 
 class EnrollmentController extends Controller
 {
-    protected $bkash;
+    protected $bkashService;
 
-    public function __construct(BkashService $bkash)
+    public function __construct(BkashService $bkashService)
     {
-        $this->bkash = $bkash;
+        $this->bkashService = $bkashService;
     }
 
     /**
-     * Display the checkout page.
+     * Start the enrollment/checkout process.
      */
-    public function checkout()
+    public function enroll(Request $request, Course $course)
     {
-        $cart = session()->get('cart', []);
-        if (empty($cart)) {
-            return redirect()->route('cart.index')->with('error', 'Your cart is empty.');
+        $user = Auth::user();
+
+        // Check if already enrolled
+        if ($user->hasEnrolled($course->id)) {
+            return back()->with('error', 'You are already enrolled in this course.');
         }
 
-        $courseIds = array_keys($cart);
-        $courses = Course::whereIn('id', $courseIds)->get();
-        $total = $courses->sum('price');
-
-        return Inertia::render('Student/Checkout', [
-            'checkoutItems' => $courses,
-            'total' => $total,
-        ]);
-    }
-
-    /**
-     * Initiate the enrollment/payment process.
-     */
-    public function enroll(Request $request)
-    {
-        $cart = session()->get('cart', []);
-        if (empty($cart)) {
-            return redirect()->route('cart.index')->with('error', 'Your cart is empty.');
-        }
-
-        $courseIds = array_keys($cart);
-        $courses = Course::whereIn('id', $courseIds)->get();
-        $total = $courses->sum('price');
-
-        // If total is 0, enroll directly (Free Courses)
-        if ($total <= 0) {
-            foreach ($courses as $course) {
-                Enrollment::firstOrCreate([
-                    'user_id' => \Illuminate\Support\Facades\Auth::id(),
-                    'course_id' => $course->id,
-                ], [
-                    'amount_paid' => 0,
-                    'status' => 'active',
-                ]);
-            }
-            session()->forget('cart');
-            return redirect()->route('dashboard')->with('success', 'Enrolled successfully!');
-        }
-
-        // Handle bKash Payment Initiation
-        $invoiceNumber = 'INV-' . strtoupper(Str::random(10));
-        $callbackUrl = route('bkash.callback');
-
-        $paymentResponse = $this->bkash->createPayment($total, $invoiceNumber, $callbackUrl);
-
-        if ($paymentResponse && isset($paymentResponse['bkashURL'])) {
-            // Save pending payment record
-            Payment::create([
-                'user_id' => \Illuminate\Support\Facades\Auth::id(),
-                'payment_id' => $paymentResponse['paymentID'],
-                'amount' => $total,
-                'status' => 'pending',
-                'payload' => $paymentResponse,
+        // Handle free courses
+        if ($course->price <= 0) {
+            Enrollment::create([
+                'user_id' => $user->id,
+                'course_id' => $course->id,
+                'amount_paid' => 0,
+                'instructor_revenue' => 0,
+                'platform_revenue' => 0,
+                'status' => 'completed',
             ]);
 
-            return Inertia::location($paymentResponse['bkashURL']);
+            return redirect()->route('dashboard')->with('success', 'You have successfully enrolled in the course.');
         }
 
-        return redirect()->back()->with('error', 'Could not initiate payment. Please try again.');
+        // Initiate bKash Payment for paid courses
+        $invoiceNumber = 'INV-' . time() . '-' . $user->id;
+        $callbackUrl = route('payment.bkash.callback');
+        
+        $payment = $this->bkashService->createPayment($course->price, $invoiceNumber, $callbackUrl);
+
+        if ($payment && isset($payment['bkashURL'])) {
+            // Store checkout intent in session or a temporary table if needed
+            session(['checkout_course_id' => $course->id]);
+            return Inertia::location($payment['bkashURL']);
+        }
+
+        return back()->with('error', 'bKash payment initiation failed. Please try again.');
     }
 
     /**
-     * Handle bKash callback.
+     * Handle bKash payment callback.
      */
     public function bkashCallback(Request $request)
     {
-        $paymentID = $request->get('paymentID');
+        $paymentId = $request->get('paymentID');
         $status = $request->get('status');
 
-        $payment = Payment::where('payment_id', $paymentID)->firstOrFail();
-
-        if ($status === 'success') {
-            $executeResponse = $this->bkash->executePayment($paymentID);
-
-            if ($executeResponse && isset($executeResponse['transactionStatus']) && $executeResponse['transactionStatus'] === 'Completed') {
-                // Update payment record
-                $payment->update([
-                    'transaction_id' => $executeResponse['trxID'] ?? null,
-                    'status' => 'success',
-                    'payload' => is_array($payment->payload) ? array_merge($payment->payload, $executeResponse) : $executeResponse,
-                ]);
-
-                // Enroll user in courses
-                $cart = session()->get('cart', []);
-                $courseIds = array_keys($cart);
-                $courses = Course::whereIn('id', $courseIds)->get();
-
-                foreach ($courses as $course) {
-                    Enrollment::firstOrCreate([
-                        'user_id' => $payment->user_id,
-                        'course_id' => $course->id,
-                    ], [
-                        'amount_paid' => $course->price,
-                        'status' => 'active',
-                    ]);
-                }
-
-                session()->forget('cart');
-                return redirect()->route('dashboard')->with('success', 'Payment successful! Courses added to your library.');
-            }
+        if ($status !== 'success') {
+            return redirect()->route('courses.index')->with('error', 'Payment was not successful.');
         }
 
-        // Handle failure/cancellation
-        $payment->update(['status' => $status]);
-        return redirect()->route('cart.index')->with('error', 'Payment ' . $status);
+        $execution = $this->bkashService->executePayment($paymentId);
+
+        if ($execution && isset($execution['transactionStatus']) && $execution['transactionStatus'] === 'Completed') {
+            $courseId = session('checkout_course_id');
+            $course = Course::findOrFail($courseId);
+            $user = Auth::user();
+
+            // Calculate shares (e.g., 80% instructor, 20% platform)
+            $instructorRevenue = $course->price * 0.8;
+            $platformRevenue = $course->price * 0.2;
+
+            Enrollment::create([
+                'user_id' => $user->id,
+                'course_id' => $course->id,
+                'amount_paid' => $course->price,
+                'instructor_revenue' => $instructorRevenue,
+                'platform_revenue' => $platformRevenue,
+                'status' => 'completed',
+            ]);
+
+            session()->forget('checkout_course_id');
+            
+            return redirect()->route('dashboard')->with('success', 'Enrollment successful! Welcome to the course.');
+        }
+
+        return redirect()->route('courses.index')->with('error', 'Execution of payment failed.');
     }
 }
